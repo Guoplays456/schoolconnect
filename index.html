@@ -1,12 +1,105 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SchoolConnect</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>School Contact Checker</title>
+<style>
+  :root { --bg:#f3f6f8; --card:#fff; --text:#15283a; --line:#b9c8d4; --accent:#14617a; }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme:dark; --bg:#0f1b24; --card:#182833; --text:#e7eff4; --line:#3b5263; --accent:#6cc3da; }
+  }
+  body { font-family:Verdana, sans-serif; background:var(--bg); color:var(--text); max-width:640px; margin:0 auto; padding:20px; line-height:1.5; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; margin-bottom:20px; }
+  input[type=url], input[type=search] { width:100%; box-sizing:border-box; padding:10px; font:inherit; }
+  label.q { display:block; margin:8px 0; }
+  button { font:inherit; padding:8px 14px; margin-top:8px; cursor:pointer; border:1px solid var(--accent); background:transparent; color:var(--accent); border-radius:6px; }
+  a { color:var(--accent); }
+  .result { font-weight:bold; }
+</style>
 </head>
 <body>
-    <h1>Welcome to SchoolConnect</h1>
-    <p>Your school research platform starts here.</p>
+<h1>School Contact Checker</h1>
+
+<section>
+  <h2>Evaluate a website</h2>
+  <label for="url">School website link</label>
+  <input type="url" id="url" placeholder="https://example.com">
+  <p id="open"></p>
+  <div id="questions"></div>
+  <button id="check">Check website</button>
+  <p class="result" id="score" aria-live="polite"></p>
+</section>
+
+<section>
+  <h2>Search for a school</h2>
+  <label for="search">School name (press Enter or pick from the list)</label>
+  <input type="search" id="search" list="names" placeholder="Try Maple">
+  <datalist id="names"></datalist>
+  <div id="info" aria-live="polite"></div>
+</section>
+
+<script>
+// Made-up sample data. Replace only with data you're allowed to share.
+const schools = [
+  { name:"Maple Sample School", place:"Ontario, Canada", principal:"A. Example", phone:"555-0100", email:"office@maple.example", site:"https://maple.example" },
+  { name:"Cedar Demo High School", place:"Oregon, USA", principal:"B. Placeholder", phone:"555-0101", email:"office@cedar.example", site:"https://cedar.example" },
+  { name:"Wattle Test College", place:"Victoria, Australia", principal:"C. Sample", phone:"555-0102", email:"office@wattle.example", site:"https://wattle.example" }
+];
+
+const questions = [
+  "Is the principal's name listed?",
+  "Is there a school phone number?",
+  "Is there a main office email?",
+  "Is there a street address?",
+  "Has the site been updated this school year?",
+  "Does it match the school board or education department listing?"
+];
+
+const $ = id => document.getElementById(id);
+
+$("questions").innerHTML = questions.map(q =>
+  `<label class="q"><input type="checkbox"> ${q}</label>`).join("");
+
+$("url").addEventListener("input", () => {
+  const link = $("url").value.trim();
+  $("open").textContent = "";
+  $("score").textContent = "";
+  document.querySelectorAll("#questions input").forEach(b => b.checked = false);
+  if (/^https?:\/\/\S+\.\S+/.test(link)) {
+    const a = document.createElement("a");
+    a.href = link; a.target = "_blank"; a.rel = "noopener";
+    a.textContent = "Open the website to answer the questions";
+    $("open").append(a);
+  }
+});
+
+$("check").addEventListener("click", () => {
+  const link = $("url").value.trim();
+  if (!/^https?:\/\/\S+\.\S+/.test(link)) {
+    $("score").textContent = "Enter a full link starting with https://";
+    return;
+  }
+  const yes = document.querySelectorAll("#questions input:checked").length;
+  const secure = link.startsWith("https://");
+  const total = questions.length + 1;
+  const points = yes + (secure ? 1 : 0);
+  const verdict = points >= 6 && secure ? "Looks reliable" : points >= 4 ? "Double-check this site" : "Not enough to trust yet";
+  $("score").textContent = `${points} of ${total}: ${verdict}.` + (secure ? "" : " The link does not use HTTPS.");
+});
+
+$("names").innerHTML = schools.map(s => `<option value="${s.name}">`).join("");
+
+function showSchool() {
+  const term = $("search").value.trim().toLowerCase();
+  const found = term ? schools.filter(s => s.name.toLowerCase().includes(term)) : [];
+  $("info").innerHTML = found.map(s => `
+    <h3>${s.name}</h3>
+    <p>${s.place}<br>Principal: ${s.principal}<br>Phone: ${s.phone}<br>Email: ${s.email}<br>Website: ${s.site}</p>`).join("")
+    || (term ? "<p>No school found. Check the spelling.</p>" : "");
+}
+$("search").addEventListener("change", showSchool);
+$("search").addEventListener("keydown", e => { if (e.key === "Enter") showSchool(); });
+</script>
 </body>
 </html>
